@@ -1,0 +1,1030 @@
+->in our browser when we type any url our browser will send a request to the websites actual server requesting for the website page, and the server responds by sending them a response accordingly
+Browser
+   |
+   | Request
+   |
+   V
+Amazon Server
+   |
+   | Response
+   |
+   V
+Browser
+
+->client: A client is the application that requests something. ex: browsers,apps,etc
+->server:A server is the application that provides data or services. it waits fo requests and response accordingly
+
+->API: it acts as a bridge between any two interfaces or applications to communicate
+->it receives the request from the client it passes the request to the server and the server process it and again the API returns the response to client from the server
+
+->API will also authenticate the user or the client which is requesting data and validate him and then only it process the request to the server
+Client
+   |
+   | Request
+   V
+API (FastAPI)
+   |
+   | Validation
+   | Authentication
+   | Business Logic
+   V
+Database
+   |
+   | Data
+   V
+API
+   |
+   | Response
+   V
+Client
+
+->so it acts a security between the clients who wants to access the data from the server and the server
+
+->so fastAPI is the web framework to build these api's
+->it makes building API's more simpler,fast and realiable
+
+->HTTP: it is a communication language(protocol-a set of rules) used by the client and server
+->HTTP request is simply a msg sent by the client to the server
+GET /users/10 HTTP/1.1
+
+Host: example.com
+
+Accept: application/json
+->HTTP response: the msg sent by the server answering to the request
+HTTP/1.1 200 OK
+
+Content-Type: application/json
+
+{
+    "id": 10,
+    "name": "Krishna"
+}
+
+
+->Request-Response Cycle
+
+Let's understand the complete flow.
+
+Suppose you open YouTube.
+
+Step 1
+
+You click a video.
+
+Client
+
+"I want this video."
+
+↓
+
+Step 2
+
+Browser creates an HTTP Request.
+
+↓
+
+Step 3
+
+The request travels over the internet.
+
+↓
+
+Step 4
+
+The YouTube server receives it.
+
+↓
+
+Step 5
+
+The server processes the request.
+
+↓
+
+Step 6
+
+The server creates an HTTP Response.
+
+↓
+
+Step 7
+
+The response travels back.
+
+↓
+
+Step 8
+
+The browser displays the video.
+
+->HTTP Request Contain
+Request Method
+URL
+Headers
+Body (optional)
+
+->request Methods:
+1)GET - requesting data from the server
+2)POST - create something into the application target
+3)PUT - update something in the target application or server
+4)DELETE - to remove the information
+
+->URL: is like a path or address to the actual resource in the server
+
+->Headers: 
+->these are the extra information about the request
+->this doesnt include in the main data or the body but instead it describes about the request
+example request:
+GET /users HTTP/1.1
+Host: example.com
+Accept: application/json
+User-Agent: Chrome
+->some of the common headers:
+1)Host: Suppose one server hosts multiple websites., The Host header tells the server which website the client is trying to reach.
+
+2)User-Agent: This identifies the client making the request. like chrome,safari,postman,etc.
+
+3)Accept: this tells what type or format of response you need
+Accept: application/json -> this tells the server "I would like the response in JSON format."
+similarly Accept: text/html, Accept: image/png
+
+4)Authorization:
+This header carries credentials proving who the client is.
+like Authorization: Bearer eyJhbGciOi...
+
+5)Content-Type: it tells the server that what type or format of data (in the body) that the client is sending to the server
+ex: Content-Type: application/json
+
+->Body: it contains teh actual data 
+ex:{
+    "name": "Krishna",
+    "age": 22
+}
+
+->not all requests have body, get request usally doesnt have body and post methods mostly have body because the data is to inserted is mentioned in the body, and for put,delete also requires body
+
+example http request:
+POST /users HTTP/1.1
+Host: example.com
+Content-Type: application/json
+Accept: application/json
+Authorization: Bearer abc123
+
+{
+    "name": "Krishna",
+    "age": 22
+}
+
+->HTTP Response Contain
+Status Code
+Headers
+Body
+
+->status codes:
+When a client sends an HTTP request to a server, the server must answer one important question:
+
+"Did I successfully process your request or not?"
+
+Instead of sending a long sentence like:
+
+"Yes, I found the requested user and everything worked correctly."
+
+the server sends a small numeric code.
+
+That numeric code is called an HTTP Status Code.
+
+1)200 OK- means Everything worked successfully.The server found the user and returned the data.
+Typical use cases:
+
+Fetching a user
+Fetching products
+Fetching orders
+Updating data (sometimes)
+Deleting data (sometimes)
+
+2)201 Created: A new resource has been successfully created.
+
+3)202 Accepted: I accepted your request, but I haven't finished processing it yet.
+
+4)204 No Content : The request succeeded, but there's no content to return.
+
+5)400 Bad Request: Your request is malformed or invalid.
+
+6)401 Unauthorized: You must authenticate before accessing this resource.
+
+7)403 Forbidden: The client is authenticated, but does not have permission.
+
+8)404 Not Found: The requested resource does not exist.
+
+9)405 Method Not Allowed: 
+Suppose the API supports:
+
+GET /users
+
+But the client sends:
+
+DELETE /users
+
+The endpoint exists, but that HTTP method isn't allowed.
+
+10)409 Conflict
+
+Meaning:
+
+The request conflicts with the current state of the resource.
+
+Example:
+
+Trying to register an email address that already exists:
+
+{
+    "email": "krishna@example.com"
+}
+
+If that email is already in use:
+
+409 Conflict
+
+11)422 Unprocessable Entity
+
+This is one you'll see very often in FastAPI.
+
+It means:
+
+The request syntax is correct, but the data failed validation.
+
+Example:
+
+Your API expects:
+
+{
+    "name": "Krishna",
+    "age": 22
+}
+
+But the client sends:
+
+{
+    "name": "Krishna",
+    "age": "twenty-two"
+}
+
+The JSON itself is valid, but "age" is the wrong type.
+
+FastAPI, using Pydantic, automatically returns:
+
+422 Unprocessable Entity
+
+with details about which fields failed validation.
+
+
+12)500 Internal Server Error
+
+13)502 Bad Gateway: Occurs when one server receives an invalid response from another server.
+
+14)503 Service Unavailable: The server is temporarily unavailable.
+
+15)504 Gateway Timeout: Occurs when one server waits too long for another server to respond.
+
+->http is stateless that means every request is treated as an independent and a completely new request, if you send two requests to the same server after the first request the server cannot identify or remember about you when you send the second request
+->incase if the application wants to remember your data like login info and other information it uses sessions,cookies and authentication tokens (like JWT)
+
+When an HTTP request arrives:
+
+FastAPI receives the HTTP request.
+It checks which endpoint matches the URL and method.
+It executes the corresponding Python function.
+It prepares an HTTP response.
+It sends that response back to the client.
+
+You can think of FastAPI as the component that understands HTTP requests and routes them to your Python code.
+
+->REST: representational state transfer
+->it is a set of rules for designing web API's
+->it is a like designing style for the api's
+
+->REST API: An API that follows REST principles is called a REST API.
+->in rest api's we mostly use nouns instead of verbs
+ex:
+Good:
+
+/users
+/products
+/books
+/orders
+
+Bad:
+
+/getUsers
+/createUser
+/deleteUser
+/updateUser
+->in rest api's the action is defined by the method and the url represents what 
+ex:
+DELETE /users/10
+
+means
+
+Delete user.
+
+If we write
+
+DELETE /deleteUser/10
+
+we are saying
+
+Delete Delete User
+
+which is redundant.
+
+->REST principles:
+1)Client-Server Separation:
+he client and server have different responsibilities.
+
+Client:
+
+UI
+Sending requests
+Showing results
+
+Server:
+
+Business logic
+Database
+Validation
+Authentication
+
+2)Statelessness:
+every request is independent as said before
+
+3)Resource-Based URLs:
+URLs should identify resources.
+
+Good:
+
+/students
+/students/10
+
+Bad:
+
+/getStudent
+/removeStudent
+
+4)Use Standard HTTP Methods
+
+5)Use Proper Status Codes
+
+->Idempotent Methods:
+A method is idempotent if performing the same request multiple times produces the same final state as performing it once.
+1)GET
+
+Example:
+
+GET /students
+
+Call it:
+
+1 time
+
+100 times
+
+1000 times
+
+No data changes.
+
+GET only retrieves data.
+
+So GET is idempotent
+
+2)PUT
+
+Suppose user 10 is:
+
+Name = Krishna
+Age = 22
+
+Request:
+
+PUT /users/10
+
+Body:
+
+{
+  "name": "Krishna",
+  "age": 23
+}
+
+After one request:
+
+Age = 23
+
+Send the exact same request again.
+
+Still:
+
+Age = 23
+
+No further change.
+
+PUT is idempotent because it replaces the resource with the same data.
+
+3)DELETE
+
+Request:
+
+DELETE /users/10
+
+First request:
+
+User is deleted.
+
+Second request:
+
+The user is already gone.
+
+The server may return 404 Not Found, but the final state is still:
+
+User 10 does not exist.
+
+So DELETE is considered idempotent.
+
+4)POST
+
+Request:
+
+POST /users
+
+Body:
+
+{
+  "name": "Krishna"
+}
+
+First request:
+
+A new user is created.
+
+Second request:
+
+Another new user is created.
+
+Third request:
+
+Yet another user is created.
+
+Each request changes the server's state.
+
+So POST is not idempotent.
+
+->Framework:
+is a ready-made structure so you don't have to build everything from scratch.
+
+->web Framework:
+A web framework is a pre-written collection of code, tools, and libraries designed to simplify and speed up web development. Instead of building every feature from scratch, developers use a framework as a structured foundation to handle repetitive tasks like URL routing, database interactions, and user security.
+
+With FastAPI
+
+FastAPI handles all of that infrastructure for you.
+
+You simply write code like:
+
+@app.get("/users")
+def get_users():
+    return {"message": "Hello"}
+
+FastAPI takes care of:
+
+Receiving the HTTP request.
+Understanding that it's a GET request.
+Matching the URL /users.
+Calling the correct Python function.
+Converting the returned dictionary into JSON.
+Setting the correct response headers.
+Sending the HTTP response back to the client.
+
+You focus on your business logic.
+
+FastAPI handles the web framework responsibilities.
+
+
+FastAPI gives you:
+
+Request handling
+Routing
+Validation
+Documentation
+Error handling
+JSON conversion
+
+->Virtual Environments
+
+A virtual environment creates an isolated Python environment for each project.
+
+Each project has its own:
+
+Installed packages
+Package versions
+Dependencies
+
+This keeps projects independent of one another.
+---------------------------------------------------------------------------------------------
+
+->Create a virtual environment:
+python -m venv .venv
+
+->activating a virtual environment: 
+.venv\Scripts\Activate.ps1(in powershell)
+
+->install fastapi:
+pip install fastapi
+
+->install uvicorn:
+pip install uvicorn(a web server used to run the fastapi applications)
+
+---------------------------------------------------------------------------------------------
+->fastapi cannot run on its own 
+->uvicorn helps the fastapi application to to deal with internet traffic,listen http requests and send http response
+
+->Responsibilities of a Web Server
+
+A web server:
+
+Opens a network port (like 8000).
+Waits for client connections.
+Receives HTTP requests.
+Passes them to the application.
+Receives the application's response.
+Sends the response back to the client.
+
+FastAPI handles the application logic.
+
+The web server handles the network communication.
+
+Think of Uvicorn as the bridge between the outside world and your FastAPI application.
+
+->uvicorn is a ASGI (Asynchronous Server Gateway Interface) server
+Think of ASGI as:
+
+A communication standard between Python web servers and Python web applications.
+
+Complete Request Flow
+
+Let's see every step.
+
+Suppose your code is:
+
+@app.get("/users")
+def get_users():
+    return {"message": "Hello"}
+
+Now the browser opens:
+
+http://localhost:8000/users
+Step 1
+
+Browser sends:
+
+GET /users
+
+↓
+
+Step 2
+
+Uvicorn receives the request.
+
+↓
+
+Step 3
+
+Uvicorn checks:
+
+"Which application should handle this?"
+
+↓
+
+Step 4
+
+It passes the request to FastAPI using the ASGI interface.
+
+↓
+
+Step 5
+
+FastAPI checks:
+
+"Which route matches /users?"
+
+↓
+
+Step 6
+
+It finds:
+
+@app.get("/users")
+
+↓
+
+Step 7
+
+FastAPI calls:
+
+get_users()
+
+↓
+
+Step 8
+
+The function returns:
+
+{"message": "Hello"}
+
+↓
+
+Step 9
+
+FastAPI converts the Python dictionary into JSON.
+
+↓
+
+Step 10
+
+FastAPI creates an HTTP response.
+
+↓
+
+Step 11
+
+The response is returned to Uvicorn.
+
+↓
+
+Step 12
+
+Uvicorn sends the response back to the browser.
+
+↓
+
+Step 13
+
+The browser displays:
+
+{
+    "message": "Hello"
+}
+
+--------------------------------------------------------------------------------------------
+
+from fastapi import FastAPI
+
+app = FastAPI() #creating an object for the FastAPI class
+
+@app.get("/sample")#this line tells that whenever there is any GET HTTP request with the path / execute this home() function , it simply registers a route for the get request
+def home():
+    return {"message": "Hello world"} #this dictionary will be converted to json by default by fastapi
+
+#to run this file
+#uvicorn main:app --reload : main is the your file name and app is the object you have created in the code main:app is simply get the app object from the main file
+#if you doesnt use --reload you save it and run the code you can see the ouput in the browser but if you change something in your code the uvicorn doesnt know that you performed changes and it always uses the old code which was saved into the memory
+#--reload if u use this even if you perform changes in the code the uvicorn will get to know and the changes will automatically get updated when ever you and observe in the browser
+
+#http://127.0.0.1:9000/sample if you paste this link in browser you can see the output
+#127.0.0.1 is the ip address of the local machine
+#port 8000 is the default port where the uvicorn runs 
+#so if any requests come to port 8000 the uvicorn handles it
+
+#you can also change the port number by --port port_number
+#note: no two applications can use the same port number
+"""Browser
+    │
+GET /
+    │
+    ▼
+Uvicorn
+    │
+    ▼
+FastAPI
+    │
+Matches @app.get("/sample")
+    │
+    ▼
+home()
+    │
+Returns Dictionary
+    │
+    ▼
+FastAPI Converts to JSON
+    │
+    ▼
+Uvicorn
+    │
+    ▼
+Browser"""
+
+
+
+--------------------------------------------------------------------------------------------
+->path contains the address only upto before the function
+->where as route contains the address including the python function
+->a route includes (method-path-function)
+
+Route → How the framework (FastAPI) maps an incoming request to a Python function.
+Endpoint → The API interface that a client (browser, mobile app, Postman, etc.) uses to communicate with your application.
+
+->routing is the process of finding the correct python function when there is a request
+->route registration : when python starts executing your fastapi application it automatically registers the route in the route table so it can be accessed later
+it doesnt execute instead it stores the route
+->route table: is the place where all ur routes will be stored when the application starts
+
+->so when there is a request fastAPI simply checks for the required route in this route table
+
+->route matching:
+when there is a incoming request fastAPI immeadiately searchs in the route table in that route table it checks whether any of the records method and path in the route table is matching with the request method and path
+->if found it executes or else there are two cases when the route doesnt matches
+1)if method doesnt match then it will return 405 Method Not Allowed
+2)if the path doesnt match it will return 404 Not Found
+
+a complete request lyfe cycle:
+Browser
+
+↓
+
+HTTP Request
+
+↓
+
+Operating System
+
+↓
+
+Port 8000
+
+↓
+
+Uvicorn
+
+↓
+
+FastAPI
+
+↓
+
+Routing Table
+
+↓
+
+Route Matching
+
+↓
+
+Python Function
+
+↓
+
+Return Dictionary
+
+↓
+
+JSON Conversion
+
+↓
+
+HTTP Response
+
+↓
+
+Browser
+
+-------------------------------------------------------------------------------------------
+
+understading decorator methods:
+1)@app.get("/")
+->so lets what this decorator do with an example code
+class MyFastAPI:
+
+    def __init__(self):
+        self.routes = []
+
+    def get(self, path):
+
+        def decorator(func):
+
+            self.routes.append(
+                {
+                    "path": path,
+                    "method": "GET",
+                    "handler": func
+                }
+            )
+
+            return func
+
+        return decorator
+app = MyFastAPI()
+
+
+@app.get("/")
+def home():
+    return "Hello"
+
+->this above code is not the actual code of the fastAPI that means in the actual fastAPI the @app.get("/") decorator will have another implementation 
+->so to understand this topic we have defined our own small fastAPI
+->so first we have created an fastAPI object called app
+->and then 
+@app.get("/")
+def home():
+    return "Hello"
+->this block says that home=@app.get("/")(home) that means the homw function will be sent as a parameter to the @app.get("/") decorator function
+->but in this homw=@app.get("/")(home) there will be two function calls will be happened
+->the first one is .get("/") so its get called and this directly returns a decorator function
+->now so @app.get("/") returns a decorator and then later this decorator is called again with home function as its parameer and then inside it stores the route in routes list
+->here we can see that the home function isnt executed but the decorator is storing the route
+
+->so now the app.routes will contains
+[
+    {
+        "path": "/",
+        "method": "GET",
+        "handler": home
+    }
+]
+
+here in the handler we can see home which is a reference to actual function object or the actual home function
+
+->as we know that when there is a request fastAPI will check for the route in the route table if it exists it executes the corresponding function
+->so that whole process is handled by fastAPI internally
+
+
+similarly we have
+@app.post()
+@app.put()
+@app.patch()
+@app.delete()
+
+---------------------------------------------------------------------------------------------
+
+
+->Route Ordering:
+it is the order in which the fastAPI stores the routes in the route table
+->generally the routes will be stored in the table in the same order as they appear in the code
+->if suppose two routes are matching an incoming request then accoording to the route ordering the correspomding route will be executed(that is the order in the route table)
+->the first route that matches the request will be executed
+
+->Static Routes: these are the routes where the url or the path is fixed and doesnt change, and also there will be no vriable values
+
+->dynamic routes: these are the routes where the url or the path may change, and it also contain variable values
+
+Static vs Dynamic Routes
+Static Route	Dynamic Route
+/users	/users/{id}
+/login	/users/{username}
+/about	/products/{product_id}
+Fixed URL	Variable URL
+
+->it is always prefered to place static routes first in the route table and then after the dynamic routes in order to deal with the ambiguity 
+ex:
+suppose we write
+@app.get("/users/{user_id}")
+def get_user(user_id: str):
+    return {"user": user_id}
+
+
+@app.get("/users/me")
+def current_user():
+    return {"user": "Current User"}
+
+and there is a request like GET /users/me, so here both are the exact match because {user_id} is a placeholder and it may accept the me path so here there is an ambiguity
+->but according to the route ordering the first will get executed but that is an incorrect response accordingto the request
+
+---------------------------------------------------------------------------------------------
+
+->APIrouter:
+->when our application is dealing with numerous routes and we are storing all of them in the main file,then the file gets to large and there will not be a proper structure for the routes
+
+->so to overcome that we will use APIrouter , this will group the related routes together
+Think of it as a smaller router that manages a specific part of your application.
+
+Examples:
+
+users.py
+
+Contains all user-related routes.
+
+products.py
+
+Contains all product-related routes.
+
+orders.py
+
+Contains all order-related routes.
+
+Then, main.py simply combines these routers into one application.
+
+without APIrouter:
+from fastapi import FastAPI
+
+app = FastAPI()
+
+@app.get("/")
+def home():
+    return {"message": "Home"}
+
+@app.get("/users")
+def users():
+    return {"message": "Users"}
+
+
+with APIrouter we will maintain two files like the main.py and the users.py
+
+->So the users.py file consists:
+from fastapi import APIRouter
+
+router = APIRouter()
+
+@router.get("/users")
+def get_users():
+    return {"message": "Users"}
+
+here we are storing the routes in the router object 
+Think of the router as a small FastAPI application that only knows about its own routes.
+
+->At this point, the main application knows nothing about this route.
+
+->now the main.py file consists:
+from fastapi import FastAPI
+from users import router
+
+app = FastAPI()
+app.include_router(router)
+
+->so when the execution of the main.py starts and when it reaches the second line it starts executing the users.py file
+->so in the router object we have the route registered in the router.routes
+->after the users.py executed python returns the router object to the main.py file
+->and then an fastapi object app is created and that routing table was empty and then the line app.include_router(router) is saying that the router object stored one route right that route will be registered in the routing table of the app object 
+
+->so it simply like there will be different files handling different routes and with the help of APIrouter you are using them in your main python filex
+
+Complete Flow Diagram:
+main.py starts
+
+↓
+
+Import router
+
+↓
+
+Python executes users.py
+
+↓
+
+router = APIRouter()
+
+↓
+
+@router.get()
+
+↓
+
+Store route inside router
+
+↓
+
+Return router object
+
+↓
+
+Back to main.py
+
+↓
+
+app = FastAPI()
+
+↓
+
+app.include_router(router)
+
+↓
+
+Copy router routes into app
+
+↓
+
+Application Ready
+
+↓
+
+Browser sends GET /users
+
+↓
+
+Search app.routes
+
+↓
+
+Found
+
+↓
+
+Execute get_users()
+
+-------------------------------------------------------------------------------------------
+

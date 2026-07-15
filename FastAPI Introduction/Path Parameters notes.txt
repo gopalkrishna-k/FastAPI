@@ -1,0 +1,1432 @@
+->Path Parameters:
+A Path Parameter is a variable that is embedded inside the URL path.
+
+It represents the changing part of the URL.
+
+Example:
+
+/users/{id}
+
+Here:
+
+{id}
+
+is a Path Parameter.
+
+The actual request could be:
+
+/users/1
+
+or
+
+/users/25
+
+or
+
+/users/999
+
+The value changes, but the route definition stays the same.
+
+Visual Representation
+
+Route Definition:
+
+/users/{id}
+
+Possible Requests:
+
+/users/1
+/users/2
+/users/3
+/users/100
+/users/999
+
+Notice:
+
+Only the value after /users/ changes.
+
+->exmple for path parameter:
+from fastapi import FastAPI
+
+app = FastAPI()
+
+@app.get("/users/{id}")
+def get_user(id: int):
+    return {"user_id": id}
+
+->here in the path {id} is the path parameter and {} is the place holder 
+->so for this line fast api stores
+Method:
+GET
+
+Pattern:
+/users/{id}
+
+Parameter:
+id
+
+->FastAPI stores the pattern, not a specific URL like /users/1.
+->in this line def get_user(id: int):  the parameter name is id and the route also contains {id} so these two name should match must
+
+Request Flow
+
+Suppose the browser sends:
+
+GET /users/25
+
+FastAPI receives:
+
+Method:
+GET
+
+Path:
+/users/25
+
+It checks the routing table.
+
+Registered route:
+
+/users/{id}
+
+Incoming request:
+
+/users/25
+
+FastAPI sees:
+
+/users matches /users
+{id} can match 25
+
+So it extracts:
+
+id = "25"
+
+Notice that values from a URL always start as strings because URLs are text.
+
+Then it looks at your function:
+
+def get_user(id: int):
+
+The annotation : int tells FastAPI:
+
+"Convert this value to an integer before calling the function."
+
+So:
+
+"25"
+
+becomes:
+
+25
+
+Finally, FastAPI calls:
+
+get_user(25)
+
+Inside the function:
+
+id
+
+is an integer.
+
+The function returns:
+
+{"user_id": 25}
+
+FastAPI converts it to JSON and sends the response.
+
+
+->for path parameters you should must and should use {} or else those will be treated as static routes 
+
+->Thinking {id} is literally part of the URL.
+
+The client never sends:
+
+/users/{id}
+
+They send:
+
+/users/10
+
+The braces exist only in the route definition.
+--------------------------------------------------------------------------------------------
+
+->so whenever the fastapi storing routes in the table it first splits the path into segments based on the /
+->and route matching will also be happend based on the no of segments like if incoming request and the stored route should have same no of segments then only it will match,further matching process will also be happend
+
+Why Doesn't It Match Everything?
+
+Good question.
+
+Suppose request is
+
+/users/25/orders
+
+Segments
+
+users
+25
+orders
+
+Registered route
+
+users
+{id}
+
+Number of segments
+
+Registered
+
+2
+
+Incoming
+
+3
+
+They don't have the same structure.
+
+So
+
+❌ No match.
+
+This is why
+
+@app.get("/users/{id}")
+
+does not match
+
+/users/25/orders
+
+
+Why /users/profile Can Be Dangerous
+
+Suppose
+
+@app.get("/users/{id}")
+@app.get("/users/profile")
+
+Incoming
+
+/users/profile
+
+Compare
+
+users
+
+↓
+
+Match
+
+Second segment
+
+{id}
+
+↓
+
+Capture
+
+profile
+
+FastAPI thinks
+
+id = "profile"
+
+So the first route matches.
+
+That's why we learned:
+
+Static routes should usually come before dynamic routes.
+
+Does {id} Match Anything?
+
+Almost.
+
+If you write
+
+@app.get("/users/{id}")
+
+then
+
+/users/10
+
+matches.
+
+/users/ABC
+
+also matches.
+
+/users/python
+
+also matches.
+
+Why?
+
+Because at this stage,
+
+FastAPI only says
+
+"I captured something."
+
+Type checking happens later.
+
+What Happens Next?
+
+Suppose
+
+@app.get("/users/{id}")
+def get_user(id: int):
+
+Request
+
+/users/ABC
+
+Matching
+
+{id}
+
+captures
+
+ABC
+
+Now FastAPI says
+
+"The function expects an integer."
+
+Can
+
+ABC
+
+be converted to an integer?
+
+No.
+
+So FastAPI doesn't call your function.
+
+Instead, it returns an HTTP 422 Unprocessable Entity response explaining that the path parameter couldn't be converted to the required type.
+
+We'll study this in detail under Type Conversion and Type Validation.
+
+
+--------------------------------------------------------------------------------------------
+
+->Type Conversion:
+->everything in the url is a text(string)
+
+-How Does FastAPI Know the Required Type?
+
+Look at this function.
+
+@app.get("/users/{id}")
+def get_user(id: int): #using type hints here will convert the string data type from the url to the mentioned type hint
+    return {"id": id}
+
+Notice this part.
+
+id: int
+
+This is called a type hint.
+
+Remember from Python?
+
+age: int
+
+means
+
+"This value should be an integer."
+
+FastAPI reads this annotation.
+
+It thinks:
+
+"The URL gives me a string."
+
+"The function expects an integer."
+
+"I'll convert it before calling the function."
+
+->so by using type hints you can convert the url string data to any data type
+
+
+->Multiple Conversions
+@app.get("/products/{id}/{price}")
+def product(id: int, price: float):
+    return {
+        "id": id,
+        "price": price
+    }
+
+->What Happens If Conversion Fails?
+
+Suppose
+
+@app.get("/users/{id}")
+def get_user(id: int):
+
+Request
+
+GET /users/python
+
+Extraction
+
+id = "python"
+
+FastAPI tries
+
+Conceptually
+
+int("python")
+
+Python raises:
+
+ValueError
+
+Instead of crashing,
+
+FastAPI catches the error.
+
+It returns
+
+HTTP 422
+
+with a JSON response describing exactly what went wrong.
+
+Your function is never called.
+
+->you doesnt mention the type hints so by default the data will be treated as a string
+--------------------------------------------------------------------------------------------
+
+->Type Validation:
+@app.get("/users/{id}")
+def get_user(id: int):
+    return {"id": id}
+
+->if the request is something like /users/10 then fine because in the request even though it is send as a text when it is converted into the integer by type hint "10" can be easily converted to integer 10 so the function executes
+->if the request is like /users/python then {id} will automatically store python, but when the type hint converts the string "python" to int it will raise an error 
+Now here's the important part.
+
+FastAPI catches the exception.
+
+Instead of crashing,
+
+it immediately prepares an HTTP response.
+
+Your function is never executed.
+-> so What is HTTP 422?
+
+Whenever validation fails,
+
+FastAPI returns
+
+422 Unprocessable Entity
+So FastAPI says
+
+"I found the route, but I cannot process the provided data."
+
+
+
+->you can also perform type conversion adn type validation for multiple parameters
+@app.get("/calculate/{a}/{b}")
+def calculate(a: int, b: float):
+    return {
+        "a": a,
+        "b": b
+    }
+
+->if the request is GET /calculate/10/20.5 fine it executes
+->GET /calculate/python/xyz 
+FastAPI collects both errors and returns them together.
+This is much more helpful than failing one parameter at a time.
+
+--------------------------------------------------------------------------------------------
+
+->Multiple Path Parameters:
+Imagine you're building an e-commerce application.
+
+Each user can have many orders.
+
+Example:
+
+User 10:
+
+Order 1
+Order 2
+Order 3
+
+Suppose the client wants:
+
+"Give me Order 25 of User 10."
+
+Can we use only one parameter?
+
+/users/{id}
+
+No.
+
+Because we need two different values:
+
+User ID
+Order ID
+
+So we create:
+
+/users/{user_id}/orders/{order_id}
+
+Now a request can be:
+
+/users/10/orders/25
+
+Here:
+
+user_id = 10
+order_id = 25
+
+One route can uniquely identify the required resource.
+
+->2. Defining Multiple Parameters
+
+Let's write our first example.
+
+from fastapi import FastAPI
+
+app = FastAPI()
+
+@app.get("/users/{user_id}/orders/{order_id}")
+def get_order(user_id: int, order_id: int):
+    return {
+        "user_id": user_id,
+        "order_id": order_id
+    }
+
+Let's understand every part.
+
+Route Pattern
+/users/{user_id}/orders/{order_id}
+
+Split into segments:
+
+Segment	Meaning
+users	Static
+{user_id}	Dynamic
+orders	Static
+{order_id}	Dynamic
+
+So the route contains:
+
+2 static segments
+2 dynamic segments
+Function Parameters
+def get_order(user_id: int, order_id: int):
+
+Notice something important.
+
+Route:
+
+{user_id}
+
+Function:
+
+user_id
+
+Same name.
+
+Again:
+
+Route:
+
+{order_id}
+
+Function:
+
+order_id
+
+Same name.
+
+FastAPI maps them by name.
+
+3. Internal Working
+
+Suppose the request is:
+
+GET /users/15/orders/200
+Step 1
+
+FastAPI receives:
+
+/users/15/orders/200
+Step 2
+
+Split the request into segments.
+
+Incoming:
+
+users
+15
+orders
+200
+Step 3
+
+Registered route:
+
+/users/{user_id}/orders/{order_id}
+
+Split:
+
+users
+{user_id}
+orders
+{order_id}
+Step 4
+
+Compare segment by segment.
+
+Segment 1
+
+Registered:
+
+users
+
+Incoming:
+
+users
+
+✅ Match
+
+Segment 2
+
+Registered:
+
+{user_id}
+
+Capture:
+
+15
+
+Store:
+
+user_id = "15"
+Segment 3
+
+Registered:
+
+orders
+
+Incoming:
+
+orders
+
+✅ Match
+
+Segment 4
+
+Registered:
+
+{order_id}
+
+Capture:
+
+200
+
+Store:
+
+order_id = "200"
+
+FastAPI now has:
+
+user_id = "15"
+order_id = "200"
+Step 5
+
+Read function signature.
+
+user_id: int
+order_id: int
+
+Convert:
+
+"15"
+
+↓
+
+15
+"200"
+
+↓
+
+200
+Step 6
+
+Call the function.
+
+FastAPI actually calls:
+
+get_order(
+    user_id=15,
+    order_id=200
+)
+
+Notice that it uses keyword arguments.
+
+This is very important.
+
+->Parameter Mapping:
+->Code:
+
+@app.get("/students/{student_id}/subjects/{subject_id}")
+def subject(student_id: int, subject_id: int):
+    return {
+        "student": student_id,
+        "subject": subject_id
+    }
+
+Request:
+
+GET /students/101/subjects/5
+
+FastAPI matches:
+
+students
+
+↓
+
+Static match
+
+Capture:
+
+student_id = "101"
+
+Match:
+
+subjects
+
+↓
+
+Static match
+
+Capture:
+
+subject_id = "5"
+
+Convert:
+
+101
+5
+
+Call:
+
+subject(
+    student_id=101,
+    subject_id=5
+)
+
+Return:
+
+{
+    "student":101,
+    "subject":5
+}
+
+
+
+->Different Data Types
+@app.get("/books/{book_id}/chapter/{chapter_name}")
+def chapter(
+    book_id: int,
+    chapter_name: str
+):
+    return {
+        "book": book_id,
+        "chapter": chapter_name
+    }
+
+
+
+->Route Matching with Multiple Parameters
+
+Suppose you define:
+
+@app.get("/users/{user_id}/orders/{order_id}")
+
+Request:
+
+/users/10/orders/5
+
+Matches perfectly.
+
+Now try:
+
+/users/10/profile
+
+Segments:
+
+users
+10
+profile
+
+Route expects:
+
+users
+{user_id}
+orders
+{order_id}
+
+Comparison:
+
+Expected	Received	Result
+users	users	✅
+{user_id}	10	✅
+orders	profile	❌
+
+The third segment doesn't match.
+
+So FastAPI rejects this route and continues searching for another matching route.
+
+If no route matches, it returns:
+
+404 Not Found
+
+Notice the difference:
+
+404 → No route matches.
+422 → Route matches, but the data is invalid.
+
+This distinction is extremely important.
+
+
+->parameter names in the route ({user_id}) and the function (user_id) are so important—they're used to build a mapping from extracted path values to your function's parameters.
+-------------------------------------------------------------------------------------------
+
+->UUID - Universally Unique Identifier
+->It is a 128-bit unique identifier used to identify resources uniquely across systems.
+
+Think of it as a very large unique ID.
+
+Instead of:
+
+1
+2
+3
+4
+5
+
+you have IDs like:
+
+550e8400-e29b-41d4-a716-446655440000
+d9428888-122b-11e1-b85c-61cd3cbb3210
+6ba7b810-9dad-11d1-80b4-00c04fd430c8
+
+->we use UUID for :
+security reasons - because if we are using simple sequential parameters like
+/users/4, /products/100 these can be easily identified or guessed so there are high chances of risk. so UUID is very hard to guess
+data merge: if we are using simple sequential parameters when merging data from different sources there are chances are same names colliding
+
+->UUID: has five groups seprated by -
+
+->Python's uuid Module
+
+Python provides a built-in module for working with UUIDs.
+
+import uuid
+
+new_id = uuid.uuid4()
+
+print(new_id)
+
+Possible output:
+
+3d594650-3436-4535-b42d-f5f9f5f7c4d2
+
+Run it again:
+
+9cfdca76-493f-4e58-a8fd-8b531d22f6d7
+
+Run it again:
+
+b5c1b3c8-7f6e-4ef8-bf4b-8b9fd4c6d1e0
+
+Every time you get a new UUID.
+
+What is uuid4()?
+
+Python supports several UUID versions, but uuid4() is the most commonly used.
+
+It generates a UUID using random values.
+
+->UUID Parameters in FastAPI
+
+Now let's use UUIDs in a path parameter.
+
+from uuid import UUID
+from fastapi import FastAPI
+
+app = FastAPI()
+
+@app.get("/users/{user_id}")
+def get_user(user_id: UUID):
+    return {
+        "user_id": str(user_id)
+    }
+
+Notice the type hint:
+
+user_id: UUID
+
+This works just like int or str.
+
+Request Example
+
+Suppose the browser sends:
+
+GET /users/550e8400-e29b-41d4-a716-446655440000
+
+FastAPI:
+
+Extracts the value as a string.
+Sees the type hint UUID.
+Converts the string into a Python UUID object.
+Calls:
+get_user(
+    user_id=UUID("550e8400-e29b-41d4-a716-446655440000")
+)
+
+Notice that inside the function, user_id is not a string.
+
+It is a UUID object.
+
+->UUID Validation
+
+What happens if the client sends an invalid UUID?
+
+Request:
+
+GET /users/abc123
+
+FastAPI attempts to convert:
+
+UUID("abc123")
+
+Python raises an exception because the format is invalid.
+
+FastAPI catches it and returns:
+
+422 Unprocessable Entity
+
+----------------------------------------------------------
+
+->ENUM parameter:
+->these are some set of values that can only be accepted by the fastapi
+
+->Without Enum
+
+Suppose you write:
+
+@app.get("/vehicle/{vehicle_type}")
+def get_vehicle(vehicle_type: str):
+    return {"vehicle": vehicle_type}
+
+Requests:
+
+/vehicle/car
+
+✅ Accepted
+
+/vehicle/bike
+
+✅ Accepted
+
+/vehicle/banana
+
+❌ Also accepted
+
+/vehicle/television
+
+❌ Also accepted
+
+Because vehicle_type is just a string.
+
+FastAPI has no idea what values are allowed.
+
+
+With Enum
+
+Instead, we tell FastAPI:
+
+"Only these values are valid."
+
+Now requests become:
+
+/vehicle/car
+
+✅
+
+/vehicle/bike
+
+✅
+
+/vehicle/truck
+
+✅
+
+/vehicle/banana
+
+❌ Rejected automatically
+
+This is much safer.
+
+example:
+from enum import Enum
+from fastapi import FastAPI
+
+app = FastAPI()
+
+class Vehicle(str, Enum):
+
+    car = "car"
+    bike = "bike"
+    truck = "truck"
+
+@app.get("/vehicle/{vehicle}")
+def get_vehicle(vehicle: Vehicle):
+
+    return {
+        "vehicle": vehicle
+    }
+
+-Dry Run
+
+Let's dry run the entire code.
+
+from enum import Enum
+from fastapi import FastAPI
+
+app = FastAPI()
+
+class Vehicle(str, Enum):
+
+    car = "car"
+    bike = "bike"
+    truck = "truck"
+
+@app.get("/vehicle/{vehicle}")
+def get_vehicle(vehicle: Vehicle):
+
+    return {
+        "received": vehicle.value
+    }
+
+Request
+
+GET /vehicle/bike
+
+Step 1
+
+Extract
+
+vehicle = "bike"
+
+↓
+
+Step 2
+
+Expected type
+
+Vehicle
+
+↓
+
+Step 3
+
+Perform
+
+Vehicle("bike")
+
+↓
+
+Result
+
+Vehicle.bike
+
+↓
+
+Step 4
+
+Call
+
+get_vehicle(Vehicle.bike)
+
+↓
+
+Inside function
+
+vehicle
+
+↓
+
+Vehicle.bike
+
+↓
+
+Return
+
+vehicle.value
+
+↓
+
+bike
+
+↓
+
+JSON Response
+
+{
+    "received": "bike"
+}   
+--------------------------------------------------------------------------------------------
+
+->Constraints:
+1. What are Constraints?
+
+Before understanding constraints, let's remember what we've already learned.
+
+Suppose we write:
+
+@app.get("/users/{id}")
+def get_user(id: int):
+    return {"id": id}
+
+FastAPI validates that id is an integer.
+
+Valid:
+
+/users/10
+
+Invalid:
+
+/users/abc
+
+Result:
+
+422 Unprocessable Entity
+
+So far, FastAPI is only checking the type.
+
+But suppose your business rule says:
+
+User IDs must always be positive.
+
+Now think about these requests:
+
+/users/10
+
+✅ Valid
+
+/users/0
+
+❌ Invalid
+
+/users/-5
+
+❌ Invalid
+
+Notice something important.
+
+0 and -5 are still integers.
+
+So type validation passes.
+
+But they violate your application's rule.
+
+This is where constraints come in.
+
+Definition
+
+A constraint is an additional rule that a value must satisfy after it has been successfully converted to the correct type.
+
+Think of validation as checking:
+
+"Is this the correct type?"
+
+Think of constraints as checking:
+
+"Does this value satisfy my business rules?"
+
+Visual Flow
+Incoming Request
+       │
+       ▼
+Extract Path Parameter
+       │
+       ▼
+Type Conversion
+       │
+       ▼
+Type Validation
+       │
+       ▼
+Constraints
+       │
+       ▼
+Passed?
+       │
+ ┌─────┴─────┐
+ │           │
+Yes          No
+ │           │
+ ▼           ▼
+Call     Return 422
+Function
+
+Notice:
+
+Constraints happen after type validation.
+
+
+3. Validation vs Constraints
+
+This is one of the most important differences in FastAPI.
+
+Validation	Constraints
+Checks the type.	Checks additional rules.
+"10" → 10	10 > 0
+"abc" fails	-5 fails
+Happens first	Happens after validation
+
+Let's see an example.
+
+@app.get("/users/{id}")
+def get_user(id: int):
+    return {"id": id}
+
+Request:
+
+/users/abc
+
+Fails because:
+
+"abc"
+
+is not an integer.
+
+Now:
+
+/users/-10
+
+Type validation succeeds because:
+
+-10
+
+is an integer.
+
+But if your rule says:
+
+id > 0
+
+then the value should still be rejected.
+
+That's a constraint.
+
+
+4. The Path() Function
+
+To add constraints to path parameters, FastAPI provides the Path() function.
+
+Example:
+
+from fastapi import FastAPI, Path
+
+app = FastAPI()
+
+@app.get("/users/{id}")
+def get_user(
+    id: int = Path(gt=0)
+):
+    return {"id": id}
+
+Notice something new.
+
+Instead of:
+
+id: int
+
+we wrote:
+
+id: int = Path(gt=0)
+
+Let's understand this carefully.
+
+Breaking It Down
+id: int
+
+Means:
+
+id must be an integer.
+
+Now:
+
+Path(gt=0)
+
+adds another rule:
+
+id must be greater than 0.
+
+So together:
+
+id: int = Path(gt=0)
+
+means:
+
+Convert to integer.
+Validate it's an integer.
+Ensure it's greater than 0.
+
+->if the path parameer is not greater than 0 it will give 422 error
+
+
+5. Numeric Constraints
+
+FastAPI provides several numeric constraint options.
+
+Let's understand each one.
+
+gt
+
+Greater Than
+
+id: int = Path(gt=0)
+
+Means:
+
+id > 0
+
+Allowed:
+
+1
+10
+50
+100
+
+Rejected:
+
+0
+-1
+-50
+ge
+
+Greater Than or Equal To
+
+id: int = Path(ge=0)
+
+Means:
+
+id >= 0
+
+Allowed:
+
+0
+1
+5
+
+Rejected:
+
+-1
+-10
+Difference
+
+gt
+
+0
+
+❌
+
+ge
+
+0
+
+✅
+
+This difference is very important.
+
+lt
+
+Less Than
+
+age: int = Path(lt=60)
+
+Means:
+
+age < 60
+
+Accepted:
+
+59
+20
+1
+
+Rejected:
+
+60
+70
+le
+
+Less Than or Equal To
+
+age: int = Path(le=60)
+
+Means:
+
+age <= 60
+
+Accepted:
+
+60
+40
+5
+
+Rejected:
+
+61
+70
+Comparison Table
+Constraint	Meaning
+gt=0	Value must be greater than 0
+ge=0	Value must be greater than or equal to 0
+lt=100	Value must be less than 100
+le=100	Value must be less than or equal to 10
+
+
+
+6. Multiple Constraints
+
+You can combine them.
+
+Example:
+
+from fastapi import Path
+
+@app.get("/students/{age}")
+def student(
+    age: int = Path(
+        ge=18,
+        le=60
+    )
+):
+    return {"age": age}
+
+
+
+7.string constraints:
+from fastapi import FastAPI
+from fastapi import Path
+app=FastAPI()
+@app.get("/users/{username}")
+def get_user(
+    username: str = Path(
+        min_length=3,
+        max_length=10,
+        pattern="^[A-Za-z]+$"
+    )
+):
+    return {
+        "username": username,
+        "message": "Valid Username"
+    }
+
