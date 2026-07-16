@@ -1,0 +1,974 @@
+->Query Parameters:
+
+General Structure
+
+A URL with query parameters looks like this:
+
+/path?key=value
+
+Example:
+
+/products?category=mobile
+
+Here,
+
+Path:
+
+/products
+
+Query Parameter:
+
+category = mobile
+
+->everything after ? is called a query string and the individual peices are called query parameters
+
+->suppose there is a students database and you need students who belong to the cse department
+->then generally you will right /students/cse
+->but with query parameters we write
+/students?department=CSE
+->this is more structured and neat, so these query parameters are used to filter out the resources
+
+
+->Everything before ? is the path.
+
+Everything after ? is the query string.
+
+->https://example.com/products?category=laptop&page=2&sort=price
+->this is the url with multiple query parameters seperated by the symbol &
+
+
+->How Browsers Send Query Parameters
+
+Suppose you type:
+
+http://127.0.0.1:8000/products?category=laptop&page=2
+
+The browser sends an HTTP request like:
+
+GET /products?category=laptop&page=2 HTTP/1.1
+Host: 127.0.0.1:8000
+
+Notice something.
+
+The query string is part of the request URL.
+
+It is not inside the request body.
+
+->How FastAPI Detects Query Parameters
+
+Suppose you write:
+
+from fastapi import FastAPI
+
+app = FastAPI()
+
+@app.get("/products")
+def get_products(category: str):
+    return {"category": category}
+
+Notice carefully.
+
+The route is:
+
+"/products"
+
+There is no:
+
+"/products/{category}"
+
+So category is not a path parameter.
+
+FastAPI now asks itself:
+
+"If it's not in the path, where should I get it from?"
+
+For a GET request, FastAPI treats it as a query parameter.
+
+So when the request is:
+
+/products?category=laptop
+
+FastAPI extracts:
+
+category = "laptop"
+
+and calls:
+
+get_products(category="laptop")
+
+This is one of FastAPI's nicest features—it automatically infers where to get the value from.
+
+->Internal Working
+
+Let's follow the complete flow.
+
+Code:
+
+from fastapi import FastAPI
+
+app = FastAPI()
+
+@app.get("/products")
+def get_products(category: str):
+    return {"category": category}
+Step 1
+
+The client sends:
+
+GET /products?category=laptop
+Step 2
+
+FastAPI matches the route:
+
+/products
+
+Success.
+
+Step 3
+
+It sees the remaining part:
+
+?category=laptop
+
+This is the query string.
+
+Step 4
+
+FastAPI parses the query string into key-value pairs.
+
+Conceptually:
+
+{
+    "category": "laptop"
+}
+Step 5
+
+It inspects your function signature:
+
+def get_products(category: str):
+
+It sees a parameter named:
+
+category
+Step 6
+
+It looks for a query parameter with the same name.
+
+Found:
+
+category = laptop
+Step 7
+
+Type conversion:
+
+"laptop"
+
+↓
+
+"laptop"
+
+No conversion needed because it's already a string.
+
+Step 8
+
+FastAPI calls:
+
+get_products(category="laptop")
+Step 9
+
+Function returns:
+
+{
+    "category": "laptop"
+}
+
+
+
+Path Parameters vs Query Parameters
+
+This is one of the most important distinctions in FastAPI.
+
+Path Parameter	                Query Parameter
+Part of the URL path	        Part of the query string
+Declared in the route using {}	Not declared in the route
+Identifies a specific resource	Filters, searches, sorts, paginates, or modifies the response
+Example: /users/10	            Example: /users?page=2
+
+Real-world Examples
+Search
+/search?q=fastapi
+
+Search term:
+
+fastapi
+Pagination
+/products?page=3
+
+Request the third page.
+
+Filtering
+/products?category=laptop
+
+Only laptops.
+
+Sorting
+/products?sort=price
+
+Sort by price.
+
+->Best Practices
+
+Use path parameters when identifying a specific resource:
+
+/users/10
+
+Use query parameters when modifying or filtering the response:
+
+/users?page=2
+/users?active=true
+/users?department=CSE
+
+A good mental model is:
+
+Path parameters answer: Which resource?
+Query parameters answer: How should I return that resource?
+
+->path parameters were always required because they are part of the URL path.
+
+Example:
+
+/users/10
+
+If 10 is missing:
+
+/users/
+
+the URL itself no longer matches the route.
+
+So path parameters are inherently required
+
+->What is a Required Query Parameter?
+
+A required query parameter is simply:
+
+A query parameter that the client MUST send.
+
+Example:
+
+/products?category=laptop
+
+Here,
+
+category
+
+must be present.
+
+If the client doesn't send it,
+
+FastAPI immediately returns an error.
+
+Example
+from fastapi import FastAPI
+
+app = FastAPI()
+
+@app.get("/products")
+def get_products(category: str):
+    return {"category": category}
+
+Notice carefully.
+
+We wrote
+
+category: str
+
+Did we write
+
+category: str = None
+
+No.
+
+Did we write
+
+category: str = "Laptop"
+
+No.
+
+There is no default value.
+
+That means FastAPI considers it required.
+
+How FastAPI Decides It's Required
+
+This is actually very simple.
+
+FastAPI inspects the function signature.
+
+Suppose you write
+
+def get_products(category: str):
+
+FastAPI sees:
+
+Parameter Name : category
+
+Type : str
+
+Default Value : No Default
+
+Its reasoning is:
+
+No default value?
+
+↓
+
+Yes
+
+↓
+
+Parameter is REQUIRED
+
+That's all.
+
+->from fastapi import FastAPI
+
+app = FastAPI()
+
+@app.get("/products")
+def get_products(category: str):
+    return {"category": category}
+
+    First Request
+
+Suppose the browser sends
+
+GET /products?category=laptop
+Step 1
+
+Route matching
+
+/products
+
+↓
+
+Matched
+Step 2
+
+Extract query string
+
+category=laptop
+Step 3
+
+Convert it into key-value pairs
+
+Conceptually:
+
+{
+    "category": "laptop"
+}
+Step 4
+
+Look at the function
+
+def get_products(category: str):
+
+FastAPI says
+
+I need
+
+category
+Step 5
+
+Search inside the query parameters
+
+category
+
+↓
+
+Found
+Step 6
+
+Convert the type
+
+"laptop"
+
+↓
+
+str
+
+↓
+
+"laptop"
+
+Already a string.
+
+Step 7
+
+Call the function
+
+get_products(category="laptop")
+Step 8
+
+Function returns
+
+{
+    "category": "laptop"
+}
+
+Everything works.
+
+->if the request is GET /products so here there are no query parameters but fastapi requires it so it returns 422
+
+Key Rule to Remember
+
+FastAPI uses a very simple rule:
+
+Has a default value?
+        │
+   ┌────┴────┐
+   │         │
+  Yes       No
+   │         │
+Optional   Required
+
+This rule applies to query parameters and many other parameter types in FastAPI.
+
+->optional parameters
+->you can make the application accept requests with no query parameters by mentioning None or some default value in the type hints of the function
+from fastapi import FastAPI
+
+app = FastAPI()
+
+@app.get("/products")
+def get_products(category: str=None): #or default value like string="world"
+    return {"category": category}
+
+->but it can also accept request with query parameters also it overwrites the default value
+Another Example with Integer
+@app.get("/products")
+def products(page: int = 1):
+    return {"page": page}
+
+Request
+
+/products
+
+Response
+
+{
+    "page": 1
+}
+
+Request
+
+/products?page=5
+
+Response
+
+{
+    "page": 5
+}
+
+
+
+Did the client send category?
+        │
+   ┌────┴────┐
+   │         │
+  Yes       No
+   │         │
+Use sent   Use default
+ value       value
+
+->What is a Boolean Query Parameter?
+
+A boolean query parameter is simply a query parameter whose type is bool.
+
+Example:
+
+from fastapi import FastAPI
+
+app = FastAPI()
+
+@app.get("/users")
+def get_users(active: bool):
+    return {"active": active}
+
+Notice:
+
+active: bool
+
+This tells FastAPI:
+
+"I expect a boolean value."
+
+Why are Boolean Parameters Useful?
+
+Suppose you're building an employee management system.
+
+Some employees are active.
+
+Some employees have left the company.
+
+You can filter them using:
+
+/users?active=true
+
+or
+
+/users?active=false
+
+Another example:
+
+An e-commerce website.
+
+/products?instock=true
+
+Only products currently in stock.
+
+Or:
+
+/products?discounted=true
+
+Only discounted products.
+
+Booleans are commonly used for yes/no, true/false, or enabled/disabled types of filtering.
+
+
+->as everything in the url is a string the type hint converts the valid boolean value to the boolean values in python those are either True or false
+
+->Accepted Boolean Values
+
+FastAPI is quite flexible.
+
+The following values are interpreted as True:
+
+true
+True
+TRUE
+1
+yes
+Yes
+YES
+on
+ON
+
+The following values are interpreted as False:
+
+false
+False
+FALSE
+0
+no
+No
+NO
+off
+OFF
+
+->other than these for any value it will return 422
+->you can also use default boolean values
+
+->Multiple Query Parameters:
+from fastapi import FastAPI
+
+app = FastAPI()
+
+@app.get("/products")
+def get_products(
+    category: str,
+    page: int,
+    price: float,
+    instock: bool
+):
+    return {
+        "category": category,
+        "page": page,
+        "price": price,
+        "instock": instock
+    }
+
+/products?category=laptop&page=2&price=50000.5&instock=true
+
+->Note: here if the order of the query parameters in the request change it doesnt matter because fastAPI matches query parameters with the actual names but not the order
+->if some of the parameters are missing and the fastAPI doesnt have default values then it will return 422
+
+->List Query Parameters:
+->if we want to filter on category=laptops with multiple values like hp,dell and acer we can like this
+->/products?brand=Dell&brand=HP&brand=Lenovo
+->but instead we can use list query parameters
+
+from fastapi import FastAPI, Query
+
+app = FastAPI()
+
+@app.get("/products")
+def get_products(
+    brand: list[str] = Query()):
+    return {
+        "brands": brand
+    }
+
+/products?brand=Dell&brand=HP&brand=Lenovo
+->you can mention any data type in the list
+
+Default Value
+
+Suppose you want FastAPI to use some default brands if the user doesn't send anything.
+
+from fastapi import FastAPI, Query
+
+app = FastAPI()
+
+@app.get("/products")
+def get_products(
+    brand: list[str] = Query(["Dell", "HP"])
+):
+    return {"brands": brand}
+Request 1
+/products
+
+Output
+
+{
+    "brands": [
+        "Dell",
+        "HP"
+    ]
+}
+Request 2
+/products?brand=Lenovo&brand=Asus
+
+Output
+
+{
+    "brands": [
+        "Lenovo",
+        "Asus"
+    ]
+}
+
+Notice that the user-provided values override the defaults.
+
+
+
+Required Query Parameter
+from fastapi import FastAPI, Query
+
+app = FastAPI()
+
+@app.get("/products")
+def get_products(
+    brand: list[str] = Query(...)
+):
+    return {"brands": brand}
+
+Here,
+
+Query(...)
+
+The ... means
+
+This parameter is mandatory.
+
+Request:
+
+/products?brand=Dell&brand=HP
+
+Output:
+
+{
+    "brands": [
+        "Dell",
+        "HP"
+    ]
+}
+
+If you don't provide it:
+
+/products
+
+FastAPI returns
+
+{
+    "detail": [
+        {
+            "msg": "Field required"
+        }
+    ]
+}
+
+
+Optional Parameter
+
+Suppose you want the parameter to be optional.
+
+from fastapi import FastAPI, Query
+
+app = FastAPI()
+
+@app.get("/products")
+def get_products(
+    brand: list[str] | None = Query(None)
+):
+    return {"brands": brand}
+Request
+/products
+
+Output
+
+{
+    "brands": null
+}
+
+If the user sends values:
+
+/products?brand=Dell&brand=HP
+
+Output
+
+{
+    "brands": [
+        "Dell",
+        "HP"
+    ]
+}
+
+->QUery()
+->Think of Query() as a configuration object for a query parameter.
+
+It doesn't hold the query parameter's value itself.
+
+Instead, it stores instructions about that parameter.
+
+Without Query()
+@app.get("/products")
+def get_products(page: int = 1):
+    return {"page": page}
+
+FastAPI only knows:
+
+Name
+
+↓
+
+page
+
+Type
+
+↓
+
+int
+
+Default
+
+↓
+
+1
+
+Nothing else.
+
+With Query()
+from fastapi import Query
+
+@app.get("/products")
+def get_products(
+    page: int = Query(
+        default=1,
+        gt=0,
+        le=100,
+        description="Page number"
+    )
+):
+    return {"page": page}
+
+Now FastAPI knows much more:
+
+Name
+
+↓
+
+page
+
+Type
+
+↓
+
+int
+
+Default
+
+↓
+
+1
+
+Greater Than
+
+↓
+
+0
+
+Maximum
+
+↓
+
+100
+
+Description
+
+↓
+
+Page number
+
+->that means it is used to add some additional information about the quy parameters like a metadata
+->like you can also mention additional filterings for the query parameters
+
+Internal Working
+
+Let's understand what happens when FastAPI starts.
+
+Suppose we write:
+
+from fastapi import Query
+
+@app.get("/products")
+def get_products(
+    page: int = Query(
+        default=1,
+        gt=0,
+        le=100
+    )
+):
+    return {"page": page}
+Step 1
+
+Python executes:
+
+Query(
+    default=1,
+    gt=0,
+    le=100
+)
+
+This does not return the integer 1.
+
+It returns a special object (technically an instance of FastAPI's parameter class) that stores metadata.
+
+Conceptually, imagine it creates something like:
+
+{
+    "default": 1,
+    "gt": 0,
+    "le": 100,
+    "location": "query"
+}
+
+Note: This is not the real implementation. It's a simplified model to help you understand the idea.
+
+Step 2
+
+FastAPI inspects the function.
+
+It sees:
+
+page: int = Query(...)
+
+FastAPI understands:
+
+Parameter name → page
+Source → Query parameter
+Type → int
+Validation rules → gt=0, le=100
+Default → 1
+
+It stores this information internally.
+
+Step 3
+
+The browser sends:
+
+/products?page=10
+
+FastAPI:
+
+Extracts "10" from the query string.
+Converts it to the integer 10.
+Checks the validation rules:
+Is 10 > 0? ✅ Yes.
+Is 10 <= 100? ✅ Yes.
+Calls:
+get_products(page=10)
+Step 4
+
+If the browser sends:
+
+/products?page=-5
+
+FastAPI converts:
+
+"-5"
+
+↓
+
+-5
+
+Then validates:
+
+-5 > 0 ?
+
+No ❌
+
+So FastAPI immediately returns:
+
+422 Unprocessable Entity
+
+Your function is never called.
+
+from fastapi import FastAPI, Query
+app=FastAPI()
+@app.get("/products")
+def get_products(
+    page: int = Query(
+        default=1,
+        description="Current page number"
+        title="page"
+    )
+):
+    return {"page": page}
+
+->so if you open the docs of the request you can see the extra metadata in the docs like description
+->Note: both Query() and Path() that means whatever which is there inside these methods those are only applicable to the incoming request path or query parameters not for the actual data in the resouce
+
+->you can also validate the incoming query parameters form the request using Query() method
+
+Aliases
+
+Suppose your function uses:
+
+page_number
+
+but your API should accept:
+
+page
+
+You can use an alias.
+
+from fastapi import Query
+
+@app.get("/products")
+def get_products(
+    page_number: int = Query(
+        default=1,
+        alias="page"
+    )
+):
+    return {"page": page_number}
+
+Request:
+
+/products?page=5
+
+FastAPI internally calls:
+
+get_products(page_number=5)
+
+This lets you keep descriptive Python variable names while exposing cleaner API parameter names.
